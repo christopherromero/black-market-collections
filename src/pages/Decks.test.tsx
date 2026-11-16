@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import type { Holding } from '../domain'
-import { cards, decks, holdings } from '../fixtures'
-import { CollectionProvider, useCollection } from '../state'
+import type { Holding } from '../domain/domain'
+import { cards, decks, holdings } from '../demo/fixtures'
+import { CollectionProvider, useCollection } from '../app/state'
 import Decks from './Decks'
 
-vi.mock('../fixtures', async importOriginal => {
-  const fixtures = await importOriginal<typeof import('../fixtures')>()
+vi.mock('../demo/fixtures', async importOriginal => {
+  const fixtures = await importOriginal<typeof import('../demo/fixtures')>()
   return { ...fixtures, holdings: [], decks: [] }
 })
 

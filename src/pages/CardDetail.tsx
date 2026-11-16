@@ -1,15 +1,15 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { ColorPips, EmptyState, EstimateSummary, PageTitle, Panel, PriceComparison, PriceLine, QuoteNote } from '../components'
-import { allocated, money, summarize } from '../domain'
-import { priceObservations } from '../fixtures'
-import { useCollection } from '../state'
-import { ImageResolution } from '../ImageResolution'
-import type { Holding } from '../domain'
-import PriceHistory from '../PriceHistory'
+import { ColorPips, EmptyState, EstimateSummary, PageTitle, Panel, PriceComparison, PriceLine, QuoteNote } from '../components/components'
+import { allocated, money, summarize } from '../domain/domain'
+import { priceObservations } from '../demo/fixtures'
+import { useCollection } from '../app/state'
+import { ImageResolution } from '../components/ImageResolution'
+import type { Holding } from '../domain/domain'
+import PriceHistory from '../components/PriceHistory'
 
-const Trend = lazy(() => import('../Chart'))
+const Trend = lazy(() => import('../components/Chart'))
 
 export default function CardDetail() {
   const { holdings, source } = useCollection()

@@ -27,8 +27,9 @@ separate printings are retained.
 
 - Search by name, rules, type or set. Use **Filters** for sets, color identity,
   binder, finish, quantity, price, mana value and deck usage.
-- Choose a table, gallery or mobile list. Full card images, face switching and
-  image retries stay in the gallery; details show holdings, rules and provenance.
+- Choose a table, gallery, cover flow or mobile list. Full card images and face
+  switching appear in the gallery and cover flow; image retries stay in the
+  gallery. Details show holdings, rules and provenance.
 - Open **More options** to save filters, export results or change table options.
   Export includes every matching holding, not just the page or selection.
 - Commander tools currently use fictional demo decks. Importing a collection
@@ -138,23 +139,28 @@ Image URLs are returned by Scryfall, not fabricated.
 
 Automatic browsing checks only distinct printings on the current page
 (currently eight rows) or selected detail, not the whole collection.
+Cover flow lists every match but checks only the eight-row page that contains
+the centered card; cards further than ten positions away show a name placeholder.
 The explicit **Update all prices** action checks all imported printings in
 bounded batches.
 
 #### Loading and recovery
 
-- Resolution is sequential, at least 150 ms between requests, with progress,
-  a 15-second timeout and recoverable errors.
+- English printings on the visible page or detail resolve together in one
+  `/cards/collection` request (up to 75 per request, at least 500 ms apart).
+  Other languages use their exact-language endpoint one at a time, at least
+  150 ms apart. Both report progress, use a 15-second timeout and recoverable errors.
 - Each new page loads its own uncached images automatically. A short loading
   delay is expected. Navigation aborts obsolete work.
-- Each completed success is cached immediately. Public metadata is shared
+- Each completed request is cached immediately. Public metadata is shared
   across duplicate printings.
 - Legacy entries and entries at least 24 hours old refresh when opened,
   not on a background timer.
 - Use **Retry / resume visible images** to recover from provider errors.
   There is no manual pause/off control.
 - Failures are not automatically retried on the same page. Network/server
-  errors pause only that page's resolution, not subsequent pages.
+  errors pause only that page's resolution, not subsequent pages; cards the
+  paused request did not reach stay pending and the status explains the pause.
 - HTTP 429 stops the batch and honors a minimum 30-second cooldown / Retry-After,
   including when changing pages or manually retrying.
 
@@ -187,6 +193,28 @@ The gallery uses a centered, image-first layout inspired by Moxfield rather than
 large boxed tiles. Complete cards are 240px wide on larger screens and adapt to
 two columns on phones, with compact pricing/quantity/printing information below.
 Face switching and image retries sit outside the gallery's navigation links.
+
+**Cover flow** shows all matching cards in one horizontal, snapping row.
+Side cards tilt away and the centered card faces forward, driven by CSS
+scroll-driven animations; browsers without them show a flat snapping row, and
+reduced-motion settings keep every card flat with an instant flip.
+Click a side card (or use ←/→, Home/End, **Previous card**/**Next card**) to
+center it. Click the centered card, or press Enter/Space, to flip it: the back
+shows set, collector number, finish, language, quantity, type, mana value,
+rarity, color identity, per-face mana cost/rules/flavor/power-toughness or
+loyalty when Scryfall returned them, the per-copy and total USD estimate with its
+freshness note, artist attribution, **Full details** and **View on Scryfall**.
+Escape or **Flip back** returns to the front. Phones show only the key facts,
+price and links. **Full details** opens the card page in a new tab, and the cover
+flow stays on the same centered card. The demo is not shared with new tabs, so
+open demo cards from the table or gallery instead.
+The centered card's name, position and per-copy estimate appear under the row.
+Card size, perspective and depth scale with the width available to the cover
+flow, not the whole window.
+Face switching for double-faced cards sits beside the cover flow controls, not
+on the image. A faded mirror image of each nearby card's current face sits below
+it as decoration (hidden from assistive technology). It stays a card image while
+the card is flipped to details; the card itself is never filtered or overlaid.
 
 Detail routes are information-only: holdings, finish comparisons, captured
 history, rules and provider/artist attribution, without a card image or empty
@@ -336,7 +364,8 @@ in URLs. Back from details preserves filters, pagination, layout and scroll.
 
 Details show image-free holdings and provenance, exact printing identifiers,
 retained import fields, finish comparisons and captured quote history.
-Full images, face switching and image retries remain in the gallery.
+Full images and face switching remain in the gallery and cover flow; image
+retries remain in the gallery.
 Imported identity groups use the exact CSV name until an oracle identity model
 is added.
 

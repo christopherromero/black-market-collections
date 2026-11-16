@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { syntheticCsv, syntheticPricedResponse, syntheticRow } from '../src/test-fixtures'
+import { syntheticCsv, syntheticPricedResponse, syntheticRow } from '../src/testing/test-fixtures'
 import { expectWorkspaceWidth } from './header-assertions'
 
 test.beforeEach(async ({ page }) => {

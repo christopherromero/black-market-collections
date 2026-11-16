@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { syntheticCsv, syntheticPricedResponse, syntheticRow } from '../src/test-fixtures'
+import { syntheticCsv, syntheticPricedResponse, syntheticRow } from '../src/testing/test-fixtures'
 
 const numbers = ['10', '2', '136a', '44', '3']
 const rows = Array.from({ length: 10 }, (_, index) => {
@@ -55,12 +55,14 @@ test('whole-collection prices include off-page cards and persist real finish-spe
   const api = await setup(page)
   const pricing = page.getByRole('region', { name: 'Collection pricing' })
   await expect(pricing).toContainText('8 of 10 copies priced')
+  expect(api.batches).toHaveLength(1)
+  expect(api.batches[0]).toHaveLength(8) // The visible page resolves in one batch.
   await pricing.getByRole('button', { name: 'Update all prices' }).click()
   await expect(pricing).toContainText('Checked 10 of 10 printings')
   await expect(pricing.getByRole('button', { name: 'Update all prices' })).toBeEnabled()
   await expect(pricing).toContainText('9 of 10 copies priced')
   await expect(pricing.getByRole('heading')).toContainText('$18.00')
-  expect(api.batches[0]).toHaveLength(10)
+  expect(api.batches[1]).toHaveLength(10)
 
   await page.getByRole('button', { name: /^Sets/ }).click()
   const sets = page.getByRole('dialog', { name: 'Choose sets' })
@@ -129,5 +131,56 @@ test('set inclusion, exclusion, natural collector sorting and release-date group
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect(page.locator('.gallery-set-heading').first()).toContainText('Alpha Archive')
   await expect(page.locator('.card-tile')).toHaveCount(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('cover flow centers cards, flips to prices, and fetches only around the centered card', async ({ page }) => {
+  await setup(page)
+  await page.getByRole('button', { name: 'Cover flow view' }).click()
+  const flow = page.getByRole('region', { name: 'Card cover flow' })
+  await expect(flow.locator('.cf-slide')).toHaveCount(10)
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
+  const offCenter = () => page.evaluate(() => {
+    const scroller = document.querySelector('.cf-scroller')!.getBoundingClientRect()
+    const slide = document.querySelector('.cf-slide[data-active="true"]')!.getBoundingClientRect()
+    return Math.abs(slide.left + slide.width / 2 - (scroller.left + scroller.width / 2))
+  })
+  await expect.poll(offCenter).toBeLessThan(2)
+  const pose = (index: number) => flow.locator('.cf-slide').nth(index).locator('.cf-pose').evaluate(element => getComputedStyle(element).transform)
+  if (await page.evaluate(() => CSS.supports('animation-timeline: view()'))) expect(await pose(1)).not.toBe('none')
+
+  await flow.getByRole('button', { name: /^Flip Card 00/ }).click()
+  const back = flow.locator('.cf-slide[data-active="true"] .cf-back')
+  await expect(back).toContainText('$2.00 per copy')
+  await expect(flow.getByRole('button', { name: 'Flip back' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(flow.getByRole('button', { name: /^Flip Card 00/ })).toBeFocused()
+
+  await page.keyboard.press('End')
+  await expect(flow).toContainText('Card 10 of 10')
+  await expect.poll(offCenter).toBeLessThan(2)
+  await expect(page.getByRole('region', { name: 'External card images' })).toContainText('Checked 2 of 2')
+  await page.keyboard.press('Enter')
+  await expect(back).toContainText('Unavailable per copy')
+  await back.getByRole('link', { name: 'Full details' }).evaluate(link => link.scrollIntoView({ block: 'end', inline: 'end' }))
+  await expect(back).not.toHaveAttribute('inert')
+  await expect.poll(offCenter).toBeLessThan(2)
+  await expect(flow).toContainText('Card 10 of 10')
+  await expect(flow.getByRole('button', { name: 'Flip back' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const detailsLink = flow.getByRole('link', { name: 'Full details' })
+  await expect(detailsLink).toBeFocused()
+  await expect(detailsLink).toHaveAttribute('target', '_blank')
+  // The new tab has no page-level mocks; never let it reach the live provider.
+  await page.context().route(/https:\/\/(api\.scryfall\.com|cards\.scryfall\.io)\//, route => route.abort())
+  const [details] = await Promise.all([page.context().waitForEvent('page'), page.keyboard.press('Enter')])
+  await expect(details).toHaveURL(/\/cards\/moxfield-\d+$/)
+  await expect(details.locator('.detail-layout')).toBeVisible()
+  await details.close()
+  await expect(page).toHaveURL(/\/collection$/)
+  await expect(flow).toContainText('Card 10 of 10')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await pose(0)).toBe('none')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

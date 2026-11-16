@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { syntheticCsv, syntheticResponse, syntheticRow } from '../src/test-fixtures'
+import { syntheticCsv, syntheticResponse, syntheticRow } from '../src/testing/test-fixtures'
 import { expectSourceInHeader } from './header-assertions'
 
 // Never use the live provider, even in tests focused on import/storage behavior.

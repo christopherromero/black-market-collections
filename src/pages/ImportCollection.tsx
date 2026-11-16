@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PageTitle, Panel } from '../components'
-import { MAX_CSV_BYTES, parseMoxfield } from '../moxfield'
-import type { ImportPreview } from '../moxfield'
-import { useCollection } from '../state'
+import { PageTitle, Panel } from '../components/components'
+import { MAX_CSV_BYTES, parseMoxfield } from '../integrations/moxfield'
+import type { ImportPreview } from '../integrations/moxfield'
+import { useCollection } from '../app/state'
 
 export default function ImportCollection() {
   const { source, holdings, applyImport, enableDemo, exitDemo, clearCollection } = useCollection()

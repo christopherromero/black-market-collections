@@ -78,15 +78,44 @@ React, TypeScript, Vite, TanStack Table v8, Apache ECharts and Lucide icons.
 Plain CSS custom properties establish the theme.
 Tailwind/shadcn are deliberately deferred rather than installed without a need.
 
-- `CollectionProvider` in [state.tsx](../src/state.tsx) owns the active dataset and
+The [source directory](../src/) has nine purpose-based folders:
+
+| Folder | Responsibility |
+| --- | --- |
+| [app](../src/app/) | Application shell, routing and shared collection state |
+| [components](../src/components/) | Reusable UI, charts, image resolution and pricing widgets |
+| [pages](../src/pages/) | Route-level screens |
+| [domain](../src/domain/) | Collection types, filtering, calculations and price-history logic |
+| [demo](../src/demo/) | Fictional data used by the optional demo |
+| [integrations](../src/integrations/) | Moxfield parsing and Scryfall/catalog access |
+| [storage](../src/storage/) | Local collection/view persistence and public quote storage |
+| [styles](../src/styles/) | Application-wide CSS and theme |
+| [testing](../src/testing/) | Shared synthetic fixtures and test setup |
+
+[main.tsx](../src/main.tsx) remains the browser entry point. Tests stay beside
+the code they cover; shared test helpers belong in `testing`, not runtime demo data.
+
+- `CollectionProvider` in [state.tsx](../src/app/state.tsx) owns the active dataset and
   query/sort/layout state.
-- [moxfield.ts](../src/moxfield.ts) validates imports.
-- [storage.ts](../src/storage.ts) handles transactional private-import persistence.
-- [scryfall.ts](../src/scryfall.ts) validates and rate-limits exact-printing responses.
-- [catalog-services.ts](../src/catalog-services.ts) handles bounded collection-price
-  requests and public set metadata.
-- [quote-store.ts](../src/quote-store.ts) stores public catalog data and captured
+- [moxfield.ts](../src/integrations/moxfield.ts) validates imports.
+- [storage.ts](../src/storage/storage.ts) handles transactional private-import persistence.
+- [scryfall.ts](../src/integrations/scryfall.ts) validates exact-printing responses and cached metadata.
+  Optional card details (set name, release date, per-face mana cost, type, rules,
+  flavor, power/toughness, loyalty) are read leniently: malformed details are
+  dropped without invalidating the cached entry or the rest of the cache.
+- [catalog-services.ts](../src/integrations/catalog-services.ts) handles bounded, paced,
+  batched catalog requests (`/cards/collection` for English, exact-language GETs
+  otherwise) for both visible pages and full-collection refreshes, plus public set
+  metadata. One shared client keeps the 429 cooldown across both.
+- [quote-store.ts](../src/storage/quote-store.ts) stores public catalog data and captured
   quotes in IndexedDB.
+- [CoverFlow.tsx](../src/components/CoverFlow.tsx) renders the cover flow layout.
+  Poses use CSS `animation-timeline` view timelines inside `@supports`, with no
+  polyfill. Only slides within 30 of the centered card are rendered; track padding
+  keeps the full scroll length, and the centered card is derived from
+  `scrollLeft` because every slot has the same width. The CSS comment
+  in [index.css](../src/styles/index.css) lists properties that must not be added
+  to the 3D layers because they flatten the flip.
 
 Private import storage remains separate and unchanged.
 No dependency was added for parsing or provider access.
@@ -119,6 +148,15 @@ Portions of the materials used are property of Wizards of the Coast.
 > Attribution is not permission. Reuse/redistribution rights for the bundled
 > icon and banner remain unconfirmed. Check them before public distribution.
 > The banner is a local preview, not public redistribution approval.
+
+The cover flow keyframes and layered structure are adapted from the
+[Cover Flow demo](https://scroll-driven-animations.style/demos/cover-flow/css/)
+by Bramus Van Damme, published under the Apache License 2.0. Fluid sizing,
+size-relative perspective and eased center transitions follow ideas from Ana
+Tudor's [Pure CSS scroll animation v2](https://codepen.io/thebabydino/pen/dyEVGrx);
+the centered-card caption follows [coverflow.js](https://shuding.github.io/coverflow/)
+by Shu Ding (MIT). No code, artwork, scripts or polyfill from these demos is bundled
+beyond the adapted CSS.
 
 <details>
 <summary>Provider verification and asset provenance</summary>

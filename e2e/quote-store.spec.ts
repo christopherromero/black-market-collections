@@ -14,9 +14,9 @@ async function harness(page: Page) {
 test('real IndexedDB persists public catalog, sets and per-printing chronological quotes across reload', async ({ page }) => {
   await harness(page)
   const first = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
-    const { printingKey, readScryfallCard } = await import('/src/scryfall.ts')
-    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/test-fixtures.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
+    const { printingKey, readScryfallCard } = await import('/src/integrations/scryfall.ts')
+    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/testing/test-fixtures.ts')
     const store = createQuoteStore()
     const card = readScryfallCard(syntheticPricedResponse(), syntheticPrinting)
     const first = { ...card, pricing: { cents: { Nonfoil: 0, Foil: null, Etched: 123 }, retrievedAt: '2020-01-01T00:00:00Z', error: null } }
@@ -40,7 +40,7 @@ test('real IndexedDB persists public catalog, sets and per-printing chronologica
   expect(first).toMatchObject({ later: 1, earlier: 2, duplicates: [], storageAccess: 0 })
   await page.reload()
   const persisted = await page.evaluate(async ({ key, otherKey }) => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
     const store = createQuoteStore()
     try {
       return {
@@ -62,9 +62,9 @@ test('real IndexedDB persists public catalog, sets and per-printing chronologica
 test('invalid/error/undated pricing creates no history; conflicts and quota failures roll back catalog atomically', async ({ page }) => {
   await harness(page)
   const result = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
-    const { printingKey, readScryfallCard } = await import('/src/scryfall.ts')
-    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/test-fixtures.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
+    const { printingKey, readScryfallCard } = await import('/src/integrations/scryfall.ts')
+    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/testing/test-fixtures.ts')
     const store = createQuoteStore(), card = readScryfallCard(syntheticPricedResponse(), syntheticPrinting)
     const key = printingKey(card.printing)
     const invalid = [
@@ -113,9 +113,9 @@ test('invalid/error/undated pricing creates no history; conflicts and quota fail
 test('concurrent stores deduplicate observations and versionchange closes stale connections', async ({ page }) => {
   await harness(page)
   const result = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
-    const { readScryfallCard, printingKey } = await import('/src/scryfall.ts')
-    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/test-fixtures.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
+    const { readScryfallCard, printingKey } = await import('/src/integrations/scryfall.ts')
+    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/testing/test-fixtures.ts')
     const a = createQuoteStore(), b = createQuoteStore(), card = readScryfallCard(syntheticPricedResponse(), syntheticPrinting)
     const saved = await Promise.all([a.saveCards([card]), b.saveCards([card])])
     const history = await a.readHistory(printingKey(card.printing))
@@ -142,9 +142,9 @@ test('concurrent stores deduplicate observations and versionchange closes stale 
 test('the same store reopens after repeated close and StrictMode-style pending-open cleanup', async ({ page }) => {
   await harness(page)
   const result = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
-    const { readScryfallCard, printingKey } = await import('/src/scryfall.ts')
-    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/test-fixtures.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
+    const { readScryfallCard, printingKey } = await import('/src/integrations/scryfall.ts')
+    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/testing/test-fixtures.ts')
     const store = createQuoteStore(), card = readScryfallCard(syntheticPricedResponse(), syntheticPrinting)
     const key = printingKey(card.printing)
     const first = store.readCatalog().then(() => 'Unexpected success', error => String(error))
@@ -175,7 +175,7 @@ test('the same store reopens after repeated close and StrictMode-style pending-o
 test('corrupt catalog, sets and targeted history reject rather than silently dropping data', async ({ page }) => {
   await harness(page)
   const result = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
     const store = createQuoteStore()
     await store.readCatalog()
     store.close()
@@ -209,9 +209,9 @@ test('corrupt catalog, sets and targeted history reject rather than silently dro
 test('2,000 synthetic printings persist without localStorage or whole-history scans', async ({ page }) => {
   await harness(page)
   const result = await page.evaluate(async () => {
-    const { createQuoteStore } = await import('/src/quote-store.ts')
-    const { readScryfallCard, printingKey } = await import('/src/scryfall.ts')
-    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/test-fixtures.ts')
+    const { createQuoteStore } = await import('/src/storage/quote-store.ts')
+    const { readScryfallCard, printingKey } = await import('/src/integrations/scryfall.ts')
+    const { syntheticPricedResponse, syntheticPrinting } = await import('/src/testing/test-fixtures.ts')
     const store = createQuoteStore()
     const cards = Array.from({ length: 2000 }, (_, i) => {
       const printing = { ...syntheticPrinting, collectorNumber: String(i) }

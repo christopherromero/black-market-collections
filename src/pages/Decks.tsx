@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { EmptyState, PageTitle, Panel } from '../components'
-import { EMPTY_QUERY, allocationConflicts, deckSummary, money } from '../domain'
-import { useCollection } from '../state'
+import { EmptyState, PageTitle, Panel } from '../components/components'
+import { EMPTY_QUERY, allocationConflicts, deckSummary, money } from '../domain/domain'
+import { useCollection } from '../app/state'
 
 export default function Decks() {
   const { setQuery, source, decks, holdings } = useCollection()
